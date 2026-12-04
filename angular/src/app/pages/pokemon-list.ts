@@ -1,9 +1,7 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { PokemonCard } from '../components/pokemon-card';
-import { Pokemon } from '../pokemon/pokemon.models';
+import { PokemonListState } from '../pokemon/pokemon-list-state';
 import { PokemonService } from '../pokemon/pokemon.service';
-
-type Status = 'loading' | 'ready' | 'error' | 'not-found';
 
 @Component({
   selector: 'app-pokemon-list',
@@ -76,28 +74,35 @@ type Status = 'loading' | 'ready' | 'error' | 'not-found';
     </section>
   `,
 })
-export class PokemonList implements OnInit {
+export class PokemonList implements OnInit, OnDestroy {
   private readonly service = inject(PokemonService);
+  private readonly state = inject(PokemonListState);
 
-  protected readonly pokemons = signal<Pokemon[]>([]);
-  protected readonly status = signal<Status>('loading');
-  protected readonly hasMore = signal(false);
-  protected readonly query = signal('');
-  protected readonly searching = signal('');
-  private offset = 0;
-  private listCache: Pokemon[] = [];
+  protected readonly pokemons = this.state.pokemons;
+  protected readonly status = this.state.status;
+  protected readonly hasMore = this.state.hasMore;
+  protected readonly query = this.state.query;
+  protected readonly searching = this.state.searching;
 
   ngOnInit(): void {
+    if (this.state.alreadyLoaded) {
+      this.state.restoreScroll();
+      return;
+    }
     this.loadMore();
+  }
+
+  ngOnDestroy(): void {
+    this.state.rememberScroll();
   }
 
   protected loadMore(): void {
     this.status.set('loading');
-    this.service.getPage(this.offset).subscribe({
+    this.service.getPage(this.state.offset).subscribe({
       next: (page) => {
-        this.listCache = [...this.listCache, ...page.items];
-        this.offset += page.items.length;
-        this.pokemons.set(this.listCache);
+        this.state.listCache = [...this.state.listCache, ...page.items];
+        this.state.offset += page.items.length;
+        this.pokemons.set(this.state.listCache);
         this.hasMore.set(page.hasMore);
         this.status.set('ready');
       },
@@ -124,9 +129,9 @@ export class PokemonList implements OnInit {
   protected clearSearch(): void {
     this.query.set('');
     this.searching.set('');
-    this.pokemons.set(this.listCache);
+    this.pokemons.set(this.state.listCache);
     this.status.set('ready');
-    if (this.listCache.length === 0) this.loadMore();
+    if (this.state.listCache.length === 0) this.loadMore();
   }
 
   protected retry(): void {

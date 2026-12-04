@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
+import { PokemonListState } from '../pokemon/pokemon-list-state';
 import { PokemonService } from '../pokemon/pokemon.service';
 import { pokemon } from '../testing/fixtures';
 import { PokemonList } from './pokemon-list';
@@ -36,6 +37,7 @@ describe('PokemonList', () => {
       imports: [PokemonList],
       providers: [provideRouter([]), { provide: PokemonService, useValue: service }],
     }).compileComponents();
+    TestBed.inject(PokemonListState).reset();
   });
 
   it('mostra a primeira página com nome, número e tipos', async () => {
@@ -75,6 +77,45 @@ describe('PokemonList', () => {
     button('Limpar busca').click();
     await fixture.whenStable();
     expect(cards()).toEqual(['Bulbasaur']);
+  });
+
+
+  it('mantém as páginas já carregadas e o scroll ao reabrir a lista', async () => {
+    service.getPage
+      .mockReturnValueOnce(of({ items: [pokemon(1, 'bulbasaur')], hasMore: true }))
+      .mockReturnValueOnce(of({ items: [pokemon(2, 'ivysaur')], hasMore: true }));
+    await create();
+    button('Carregar mais').click();
+    await fixture.whenStable();
+    expect(cards()).toEqual(['Bulbasaur', 'Ivysaur']);
+
+    Object.defineProperty(window, 'scrollY', { configurable: true, writable: true, value: 420 });
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+    fixture.destroy();
+
+    await create();
+    expect(service.getPage).toHaveBeenCalledTimes(2);
+    expect(cards()).toEqual(['Bulbasaur', 'Ivysaur']);
+    expect(button('Carregar mais')).toBeDefined();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(scrollTo).toHaveBeenCalledWith(0, 420);
+    scrollTo.mockRestore();
+  });
+
+  it('mantém o termo e o resultado da busca ao reabrir a lista', async () => {
+    service.getPage.mockReturnValue(of({ items: [pokemon(1, 'bulbasaur')], hasMore: true }));
+    service.getPokemon.mockReturnValue(of(pokemon(25, 'pikachu')));
+    await create();
+    await search('25');
+    expect(cards()).toEqual(['Pikachu']);
+
+    fixture.destroy();
+    await create();
+
+    expect(service.getPokemon).toHaveBeenCalledTimes(1);
+    expect(el.querySelector<HTMLInputElement>('#search')?.value).toBe('25');
+    expect(el.textContent).toContain('Resultado da busca por');
+    expect(cards()).toEqual(['Pikachu']);
   });
 
   it('avisa quando o Pokémon não é encontrado', async () => {

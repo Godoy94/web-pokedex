@@ -1,18 +1,33 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useLayoutEffect, useState, type FormEvent } from 'react'
 import { getPage, getPokemon } from '../api/pokeapi'
 import type { Pokemon } from '../api/types'
 import { Carregando, Feedback } from '../components/Feedback'
 import { PokemonCard } from '../components/PokemonCard'
+import { getListStore, patchListStore, type ListStatus } from '../lib/listStore'
 
-type Status = 'loading' | 'ready' | 'error' | 'not-found'
+type Status = Exclude<ListStatus, 'idle'>
 
 export function PokemonListPage() {
-  const [list, setList] = useState<Pokemon[]>([])
-  const [results, setResults] = useState<Pokemon[] | null>(null)
-  const [status, setStatus] = useState<Status>('loading')
-  const [hasMore, setHasMore] = useState(false)
-  const [query, setQuery] = useState('')
-  const [searching, setSearching] = useState('')
+  const cached = getListStore()
+  const jaCarregou = cached.status !== 'idle'
+  const [list, setList] = useState<Pokemon[]>(cached.list)
+  const [results, setResults] = useState<Pokemon[] | null>(cached.results)
+  const [status, setStatus] = useState<Status>(jaCarregou ? (cached.status as Status) : 'loading')
+  const [hasMore, setHasMore] = useState(cached.hasMore)
+  const [query, setQuery] = useState(cached.query)
+  const [searching, setSearching] = useState(cached.searching)
+
+  useLayoutEffect(() => {
+    const y = getListStore().scrollY
+    if (y > 0) window.scrollTo(0, y)
+    return () => {
+      patchListStore({ scrollY: window.scrollY })
+    }
+  }, [])
+
+  useEffect(() => {
+    patchListStore({ list, results, status, hasMore, query, searching })
+  }, [list, results, status, hasMore, query, searching])
 
   async function loadPage(offset: number) {
     setStatus('loading')
@@ -27,6 +42,7 @@ export function PokemonListPage() {
   }
 
   useEffect(() => {
+    if (jaCarregou) return
     let ignore = false
     getPage(0)
       .then((page) => {
@@ -39,7 +55,7 @@ export function PokemonListPage() {
     return () => {
       ignore = true
     }
-  }, [])
+  }, [jaCarregou])
 
   async function runSearch(term: string) {
     setSearching(term)
