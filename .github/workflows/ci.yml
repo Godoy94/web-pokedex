@@ -16,10 +16,12 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
-          node-version: 24
+          node-version: 22
           cache: npm
           cache-dependency-path: angular/package-lock.json
       - run: npm ci
+      - name: Lint
+        run: npm run lint
       - name: Testes
         run: npm run test:ci
       - name: Build
@@ -35,7 +37,7 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
-          node-version: 24
+          node-version: 22
           cache: npm
           cache-dependency-path: react/package-lock.json
       - run: npm ci

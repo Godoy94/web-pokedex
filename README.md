@@ -1,6 +1,8 @@
 # Pokédex ⚡
 
-[![CI](https://github.com/Godoy94/pokedex/actions/workflows/ci.yml/badge.svg)](https://github.com/Godoy94/pokedex/actions/workflows/ci.yml)
+![Lista da Pokédex na versão Angular, com busca e cards dos Pokémon](docs/screenshot.png)
+
+[![CI](https://github.com/Godoy94/web-pokedex/actions/workflows/ci.yml/badge.svg)](https://github.com/Godoy94/web-pokedex/actions/workflows/ci.yml)
 
 Uma Pokédex feita **duas vezes**, uma em **Angular** e outra em **React**, com as mesmas funcionalidades, o mesmo visual e rotas nos dois apps. A ideia é mostrar, lado a lado, como resolvo o mesmo problema nos dois frameworks.
 
@@ -29,7 +31,7 @@ Uma Pokédex feita **duas vezes**, uma em **Angular** e outra em **React**, com 
 
 ## Como rodar
 
-Pré-requisito: [Node.js](https://nodejs.org/) 22.22+ ou 24.15+ (o CI usa a versão 24).
+Pré-requisito: [Node.js](https://nodejs.org/) 22.22+ ou 24.15+ (o CI roda no Node 22).
 
 ### Angular
 
@@ -37,6 +39,7 @@ Pré-requisito: [Node.js](https://nodejs.org/) 22.22+ ou 24.15+ (o CI usa a vers
 cd angular
 npm install
 npm start          # abre em http://localhost:4200
+npm run lint       # roda o lint com oxlint
 npm run test:ci    # roda os testes uma vez
 npm run build      # gera a versão de produção
 ```
@@ -55,7 +58,7 @@ npm run build
 ## Estrutura do projeto
 
 ```
-pokedex/
+web-pokedex/
 ├── angular/
 │   └── src/app/
 │       ├── app.ts / app.routes.ts       # layout e rotas (lista e detalhes)
@@ -72,7 +75,7 @@ pokedex/
 │       ├── pages/                       # PokemonListPage e PokemonDetailPage
 │       ├── components/                  # Layout, PokemonCard, TypeBadge, StatBar...
 │       └── lib/labels.ts                # tipos/atributos em português e formatação
-└── .github/workflows/ci.yml             # testes e build dos dois apps
+└── .github/workflows/ci.yml             # lint, testes e build dos dois apps
 ```
 
 ## Testes
